@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Aquila.Api/Aquila.Api.csproj" />
+    <Project Path="src/Aquila.Application/Aquila.Application.csproj" />
+    <Project Path="src/Aquila.Domain/Aquila.Domain.csproj" />
+    <Project Path="src/Aquila.Infrastructure/Aquila.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aquila.IntegrationTests/Aquila.IntegrationTests.csproj" />
+    <Project Path="tests/Aquila.UnitTests/Aquila.UnitTests.csproj" />
+  </Folder>
+</Solution>

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Aquila.Api.Authorization;
+using Aquila.Api.Errors;
 using Aquila.Application;
 using Aquila.Infrastructure;
 using Aquila.Infrastructure.Persistence.Seed;
@@ -9,7 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var jwtOptions = JwtOptions.FromConfiguration(builder.Configuration, requireConfiguredSecret: builder.Environment.IsProduction());
 
-builder.Services.AddApplication();
+builder.Services.AddApplication(builder.Configuration["BusinessTimeZone"] ?? "America/Sao_Paulo");
 builder.Services.AddInfrastructure(builder.Configuration, jwtOptions);
 builder.Services.AddJwtAuthentication(jwtOptions);
 
@@ -22,6 +23,8 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 builder.Services
     .AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -30,6 +33,9 @@ if (jwtOptions.UsesEphemeralKey)
     app.Logger.LogWarning("Jwt:Secret não configurado: usando chave temporária. Os tokens deixam de valer ao reiniciar a API.");
 
 await app.Services.InitializeDatabaseAsync(app.Configuration);
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {

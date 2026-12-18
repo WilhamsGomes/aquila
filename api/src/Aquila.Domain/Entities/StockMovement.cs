@@ -1,4 +1,5 @@
 using Aquila.Domain.Enums;
+using Aquila.Domain.Exceptions;
 
 namespace Aquila.Domain.Entities;
 
@@ -14,4 +15,18 @@ public class StockMovement
     public DateTime CreatedAt { get; private set; }
 
     private StockMovement() { }
+
+    public static StockMovement InitialStock(Product product)
+    {
+        if (product.StockQuantity <= 0)
+            throw new DomainException("O estoque inicial deve ser positivo para gerar movimentação.");
+
+        return new StockMovement
+        {
+            Product = product,
+            Type = StockMovementType.Adjustment,
+            Quantity = product.StockQuantity,
+            CreatedAt = DateTime.UtcNow
+        };
+    }
 }

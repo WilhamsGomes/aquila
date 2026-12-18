@@ -1,4 +1,5 @@
 using Aquila.Infrastructure;
+using Aquila.Infrastructure.Persistence.Seed;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,6 +8,8 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+await app.Services.InitializeDatabaseAsync(app.Configuration);
 
 if (app.Environment.IsDevelopment())
 {

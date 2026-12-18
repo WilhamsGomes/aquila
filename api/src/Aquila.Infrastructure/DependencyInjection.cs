@@ -1,4 +1,7 @@
+using Aquila.Application.Abstractions;
 using Aquila.Infrastructure.Persistence;
+using Aquila.Infrastructure.Persistence.Seed;
+using Aquila.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +18,9 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
             .UseSnakeCaseNamingConvention());
+
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddScoped<DatabaseInitializer>();
 
         return services;
     }

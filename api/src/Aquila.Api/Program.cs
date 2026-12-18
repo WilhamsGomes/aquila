@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Aquila.Api.Authorization;
+using Aquila.Api.Documentation;
 using Aquila.Api.Errors;
 using Aquila.Api.Logging;
 using Aquila.Application;
@@ -30,8 +31,9 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 builder.Services
     .AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddApiProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddApiDocumentation();
 
 var app = builder.Build();
 
@@ -44,10 +46,8 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi().AllowAnonymous();
-}
+if (app.Configuration.GetValue("OpenApi:Enabled", app.Environment.IsDevelopment()))
+    app.UseApiDocumentation();
 
 app.UseCors();
 app.UseAuthentication();

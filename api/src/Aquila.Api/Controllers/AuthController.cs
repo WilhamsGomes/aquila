@@ -7,10 +7,13 @@ using Microsoft.AspNetCore.Mvc;
 namespace Aquila.Api.Controllers;
 
 [ApiController]
+[Tags("Autenticação")]
 [Route("api/auth")]
 public class AuthController(AuthService authService) : ControllerBase
 {
     [HttpPost("login")]
+    [EndpointSummary("Faz login e devolve o token JWT")]
+    [EndpointDescription("Credenciais inválidas, e-mail inexistente e usuário inativo retornam o mesmo 401, para não revelar quais e-mails existem.")]
     [AllowAnonymous]
     [ProducesResponseType<AuthResult>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -28,6 +31,7 @@ public class AuthController(AuthService authService) : ControllerBase
     }
 
     [HttpGet("me")]
+    [EndpointSummary("Devolve o usuário do token")]
     [ProducesResponseType<AuthenticatedUser>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Me(CancellationToken cancellationToken)

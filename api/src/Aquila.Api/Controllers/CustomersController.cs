@@ -8,11 +8,14 @@ using Microsoft.AspNetCore.Mvc;
 namespace Aquila.Api.Controllers;
 
 [ApiController]
+[Tags("Clientes")]
 [Route("api/customers")]
 [Authorize(Policy = Policies.ViewData)]
 public class CustomersController(CustomerService customers) : ControllerBase
 {
     [HttpGet]
+    [EndpointSummary("Lista clientes com busca e paginação")]
+    [EndpointDescription("search procura no nome e no e-mail, ou no começo do documento (aceita pontuação). Ordenado por nome.")]
     [ProducesResponseType<PagedResult<CustomerDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> List([FromQuery] CustomerQuery query, CancellationToken cancellationToken) =>
@@ -21,12 +24,15 @@ public class CustomersController(CustomerService customers) : ControllerBase
             cancellationToken));
 
     [HttpGet("{id:long}")]
+    [EndpointSummary("Busca um cliente pelo id")]
     [ProducesResponseType<CustomerDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Get(long id, CancellationToken cancellationToken) =>
         Ok(await customers.GetAsync(id, cancellationToken));
 
     [HttpPost]
+    [EndpointSummary("Cadastra um cliente")]
+    [EndpointDescription("O documento é gravado só com dígitos (CPF com 11 ou CNPJ com 14) e o e-mail em minúsculas. Documento ou e-mail já cadastrado retorna 409.")]
     [Authorize(Policy = Policies.ManageRegistrations)]
     [ProducesResponseType<CustomerDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -38,6 +44,7 @@ public class CustomersController(CustomerService customers) : ControllerBase
     }
 
     [HttpPut("{id:long}")]
+    [EndpointSummary("Atualiza um cliente")]
     [Authorize(Policy = Policies.ManageRegistrations)]
     [ProducesResponseType<CustomerDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -47,6 +54,8 @@ public class CustomersController(CustomerService customers) : ControllerBase
         Ok(await customers.UpdateAsync(id, ToInput(request), cancellationToken));
 
     [HttpPost("{id:long}/deactivate")]
+    [EndpointSummary("Inativa um cliente")]
+    [EndpointDescription("Clientes não são excluídos, para preservar o histórico de pedidos. Cliente inativo não recebe novos pedidos.")]
     [Authorize(Policy = Policies.ManageRegistrations)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -57,6 +66,7 @@ public class CustomersController(CustomerService customers) : ControllerBase
     }
 
     [HttpPost("{id:long}/activate")]
+    [EndpointSummary("Reativa um cliente")]
     [Authorize(Policy = Policies.ManageRegistrations)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

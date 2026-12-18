@@ -25,6 +25,8 @@ public static class ProblemDetailsSetup
         [StatusCodes.Status503ServiceUnavailable] = "Serviço indisponível"
     };
 
+    public static string? TitleFor(int status) => Titles.GetValueOrDefault(status);
+
     public static IServiceCollection AddApiProblemDetails(this IServiceCollection services)
     {
         services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>

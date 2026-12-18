@@ -1,0 +1,25 @@
+name: aquila
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: aquila-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aquila}
+      POSTGRES_USER: ${POSTGRES_USER:-aquila}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aquila_dev}
+      TZ: America/Sao_Paulo
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:

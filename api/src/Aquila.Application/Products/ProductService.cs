@@ -2,10 +2,15 @@ using Aquila.Application.Abstractions;
 using Aquila.Application.Common;
 using Aquila.Application.Exceptions;
 using Aquila.Domain.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace Aquila.Application.Products;
 
-public class ProductService(IProductRepository products, ICategoryRepository categories, IUnitOfWork unitOfWork)
+public class ProductService(
+    IProductRepository products,
+    ICategoryRepository categories,
+    IUnitOfWork unitOfWork,
+    ILogger<ProductService> logger)
 {
     public Task<PagedResult<ProductDto>> ListAsync(ProductFilter filter, CancellationToken cancellationToken = default) =>
         products.ListAsync(filter, cancellationToken);
@@ -24,6 +29,7 @@ public class ProductService(IProductRepository products, ICategoryRepository cat
             products.AddStockMovement(StockMovement.InitialStock(product));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Produto {ProductId} ({Sku}) cadastrado com estoque inicial {StockQuantity}", product.Id, product.Sku, product.StockQuantity);
 
         return await GetAsync(product.Id, cancellationToken);
     }
@@ -38,6 +44,7 @@ public class ProductService(IProductRepository products, ICategoryRepository cat
         product.Update(input.CategoryId, input.Sku, input.Name, input.Price, input.MinStock);
         await EnsureUniqueSkuAsync(product.Sku, id, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Produto {ProductId} atualizado", id);
 
         return await GetAsync(id, cancellationToken);
     }
@@ -55,6 +62,7 @@ public class ProductService(IProductRepository products, ICategoryRepository cat
             product.Deactivate();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Produto {ProductId} {Action}", id, active ? "reativado" : "inativado");
     }
 
     private async Task EnsureCategoryAsync(int categoryId, CancellationToken cancellationToken)

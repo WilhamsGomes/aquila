@@ -2,10 +2,11 @@ using Aquila.Application.Abstractions;
 using Aquila.Application.Common;
 using Aquila.Application.Exceptions;
 using Aquila.Domain.Entities;
+using Microsoft.Extensions.Logging;
 
 namespace Aquila.Application.Customers;
 
-public class CustomerService(ICustomerRepository customers, IUnitOfWork unitOfWork)
+public class CustomerService(ICustomerRepository customers, IUnitOfWork unitOfWork, ILogger<CustomerService> logger)
 {
     public Task<PagedResult<CustomerDto>> ListAsync(CustomerFilter filter, CancellationToken cancellationToken = default) =>
         customers.ListAsync(filter, cancellationToken);
@@ -20,6 +21,7 @@ public class CustomerService(ICustomerRepository customers, IUnitOfWork unitOfWo
 
         customers.Add(customer);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Cliente {CustomerId} cadastrado", customer.Id);
 
         return await GetAsync(customer.Id, cancellationToken);
     }
@@ -31,6 +33,7 @@ public class CustomerService(ICustomerRepository customers, IUnitOfWork unitOfWo
         customer.Update(input.Name, input.Document, input.Email, input.Phone);
         await EnsureUniqueAsync(customer, id, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Cliente {CustomerId} atualizado", id);
 
         return await GetAsync(id, cancellationToken);
     }
@@ -48,6 +51,7 @@ public class CustomerService(ICustomerRepository customers, IUnitOfWork unitOfWo
             customer.Deactivate();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Cliente {CustomerId} {Action}", id, active ? "reativado" : "inativado");
     }
 
     private async Task EnsureUniqueAsync(Customer customer, long? exceptId, CancellationToken cancellationToken)

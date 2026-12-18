@@ -1,12 +1,19 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Aquila.Api.Authorization;
 using Aquila.Api.Errors;
+using Aquila.Api.Logging;
 using Aquila.Application;
 using Aquila.Infrastructure;
 using Aquila.Infrastructure.Persistence.Seed;
 using Aquila.Infrastructure.Security;
+using Microsoft.Extensions.Logging.Console;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<JsonConsoleFormatterOptions>(options =>
+    options.JsonWriterOptions = new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
 var jwtOptions = JwtOptions.FromConfiguration(builder.Configuration, requireConfiguredSecret: builder.Environment.IsProduction());
 
@@ -23,8 +30,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 builder.Services
     .AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<AppExceptionHandler>();
+builder.Services.AddApiProblemDetails();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -34,6 +40,7 @@ if (jwtOptions.UsesEphemeralKey)
 
 await app.Services.InitializeDatabaseAsync(app.Configuration);
 
+app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 

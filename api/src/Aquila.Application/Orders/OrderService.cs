@@ -3,6 +3,7 @@ using Aquila.Application.Common;
 using Aquila.Application.Exceptions;
 using Aquila.Domain.Entities;
 using Aquila.Domain.Exceptions;
+using Microsoft.Extensions.Logging;
 
 namespace Aquila.Application.Orders;
 
@@ -11,7 +12,8 @@ public class OrderService(
     ICustomerRepository customers,
     IProductRepository products,
     IUnitOfWork unitOfWork,
-    BusinessCalendar calendar)
+    BusinessCalendar calendar,
+    ILogger<OrderService> logger)
 {
     public Task<PagedResult<OrderSummaryDto>> ListAsync(OrderFilter filter, CancellationToken cancellationToken = default)
     {
@@ -61,6 +63,9 @@ public class OrderService(
 
         orders.Add(order);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation(
+            "Pedido {OrderId} criado pelo usuário {UserId} para o cliente {CustomerId}: {ItemCount} itens, total prévio {Total}",
+            order.Id, userId, customer.Id, order.Items.Count, order.Total);
 
         return await GetAsync(order.Id, cancellationToken);
     }
@@ -68,12 +73,15 @@ public class OrderService(
     public async Task<OrderDetailsDto> ConfirmAsync(long id, CancellationToken cancellationToken = default)
     {
         await orders.ConfirmAsync(id, cancellationToken);
-        return await GetAsync(id, cancellationToken);
+        var order = await GetAsync(id, cancellationToken);
+        logger.LogInformation("Pedido {OrderId} confirmado: total {Total}", id, order.Total);
+        return order;
     }
 
     public async Task<OrderDetailsDto> CancelAsync(long id, CancellationToken cancellationToken = default)
     {
         await orders.CancelAsync(id, cancellationToken);
+        logger.LogInformation("Pedido {OrderId} cancelado", id);
         return await GetAsync(id, cancellationToken);
     }
 }

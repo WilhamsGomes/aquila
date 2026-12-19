@@ -78,6 +78,13 @@ async function readProblem(response: Response): Promise<ProblemDetails> {
       detail: 'O banco de dados está fora do ar. Tente novamente em instantes.',
     }
   }
+  if (response.status === 502 || response.status === 504) {
+    return {
+      status: response.status,
+      title: 'Serviço indisponível',
+      detail: 'A API não está respondendo. Tente novamente em instantes.',
+    }
+  }
   return { status: response.status, title: response.statusText }
 }
 

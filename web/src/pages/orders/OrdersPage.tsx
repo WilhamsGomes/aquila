@@ -262,13 +262,13 @@ export function OrdersPage() {
           </EmptyState>
         ) : (
           <>
-            <ul className="divide-y divide-line md:hidden">
+            <ul className="divide-y divide-line lg:hidden">
               {orders.data.items.map((order) => (
                 <MobileRow key={order.id} order={order} back={back} />
               ))}
             </ul>
 
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto lg:block">
               <table className="w-full table-fixed text-sm">
                 <thead className="bg-surface-muted text-xs text-ink-faint">
                   <tr>

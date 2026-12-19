@@ -248,7 +248,7 @@ export function CustomersPage() {
           </EmptyState>
         ) : (
           <>
-            <ul className="divide-y divide-line md:hidden">
+            <ul className="divide-y divide-line lg:hidden">
               {customers.data.items.map((customer) => (
                 <li key={customer.id} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
@@ -274,7 +274,7 @@ export function CustomersPage() {
               ))}
             </ul>
 
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto lg:block">
               <table className="w-full table-fixed text-sm">
                 <thead className="bg-surface-muted text-xs text-ink-faint">
                   <tr>

@@ -290,7 +290,7 @@ export function ProductsPage() {
           </EmptyState>
         ) : (
           <>
-            <ul className="divide-y divide-line md:hidden">
+            <ul className="divide-y divide-line lg:hidden">
               {products.data.items.map((product) => (
                 <li key={product.id} className={cn('px-4 py-3', !product.active && 'text-ink-soft')}>
                   <div className="flex items-start justify-between gap-3">
@@ -319,7 +319,7 @@ export function ProductsPage() {
               ))}
             </ul>
 
-            <div className="hidden overflow-x-auto md:block">
+            <div className="hidden overflow-x-auto lg:block">
               <table className="w-full table-fixed text-sm">
                 <caption className="sr-only">Produtos</caption>
                 <thead className="bg-surface-muted text-xs text-ink-faint">

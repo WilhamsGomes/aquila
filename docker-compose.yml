@@ -42,5 +42,20 @@ services:
     ports:
       - "${API_PORT:-8080}:8080"
 
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_DEMO_ACCOUNTS: ${WEB_DEMO_ACCOUNTS:-true}
+    image: aquila-web
+    container_name: aquila-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+
 volumes:
   postgres-data:

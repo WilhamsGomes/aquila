@@ -106,7 +106,7 @@ export function AttentionPanel({ categoryId }: { categoryId?: number }) {
     { key: 'pending' as const, label: 'Pendentes', icon: Clock, count: pending.data?.totalCount },
   ]
   const active = tab === 'stock' ? critical : pending
-  const seeAll = tab === 'stock' ? '/produtos?estoque=critico' : '/pedidos?status=Pending'
+  const seeAll = tab === 'stock' ? '/produtos?estoque=critico&situacao=ativos' : '/pedidos?status=Pending'
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return

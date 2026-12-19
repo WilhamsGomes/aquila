@@ -110,7 +110,7 @@ export function KpiGrid({
       />
 
       <Link
-        to="/produtos?estoque=critico"
+        to="/produtos?estoque=critico&situacao=ativos"
         className={cn(
           'group flex flex-col justify-between gap-3 rounded-card border p-4 transition-colors',
           critical > 0

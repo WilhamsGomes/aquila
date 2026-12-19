@@ -22,3 +22,18 @@ export function maskPhone(value: string) {
   if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`
 }
+
+const money = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+export function maskMoney(value: string) {
+  const digits = onlyDigits(value).replace(/^0+/, '').slice(0, 12)
+  if (!digits) return ''
+  return money.format(Number(digits) / 100)
+}
+
+export const formatMoneyInput = (value: number) => money.format(value)
+
+export function parseMoney(value: string) {
+  const digits = onlyDigits(value)
+  return digits ? Number(digits) / 100 : 0
+}

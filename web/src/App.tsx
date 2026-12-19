@@ -4,7 +4,7 @@ import { HomeRedirect, RequireAuth, RequirePermission } from '@/auth/guards'
 import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/pages/LoginPage'
 import { CustomersPage } from '@/pages/customers/CustomersPage'
-import { PendingPage } from '@/pages/PendingPage'
+import { ProductsPage } from '@/pages/products/ProductsPage'
 import { NewOrderPage } from '@/pages/orders/NewOrderPage'
 import { OrderDetailPage } from '@/pages/orders/OrderDetailPage'
 import { OrdersPage } from '@/pages/orders/OrdersPage'
@@ -34,7 +34,7 @@ export function App() {
             <Route path="/pedidos" element={<OrdersPage />} />
             <Route path="/pedidos/:id" element={<OrderDetailPage />} />
             <Route path="/clientes" element={<CustomersPage />} />
-            <Route path="/produtos/*" element={<PendingPage title="Produtos" />} />
+            <Route path="/produtos" element={<ProductsPage />} />
           </Route>
         </Route>
       </Route>

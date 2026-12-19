@@ -2,6 +2,7 @@ import { AlertTriangle, Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { fieldClass } from '@/components/ui/field'
+import { FormField } from '@/components/ui/form-field'
 import { Modal } from '@/components/ui/modal'
 import { ApiError } from '@/lib/api'
 import { formatDocument } from '@/lib/format'
@@ -49,43 +50,6 @@ function serverErrors(error: unknown): { fields: Errors; general: string | null 
     if (['name', 'document', 'email', 'phone'].includes(field)) fields[field as Field] = messages[0]
   }
   return Object.keys(fields).length > 0 ? { fields, general: null } : { fields, general: error.message }
-}
-
-function FormField({
-  id,
-  label,
-  hint,
-  error,
-  optional,
-  children,
-}: {
-  id: string
-  label: string
-  hint?: string
-  error?: string
-  optional?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="flex items-baseline justify-between text-sm font-medium">
-        {label}
-        {optional && <span className="text-xs font-normal text-ink-faint">opcional</span>}
-      </label>
-      {children}
-      {error ? (
-        <p id={`${id}-erro`} className="text-xs text-negative">
-          {error}
-        </p>
-      ) : (
-        hint && (
-          <p id={`${id}-dica`} className="text-xs text-ink-faint">
-            {hint}
-          </p>
-        )
-      )}
-    </div>
-  )
 }
 
 export function CustomerFormDialog({

@@ -18,7 +18,7 @@ builder.Services.Configure<JsonConsoleFormatterOptions>(options =>
 
 var jwtOptions = JwtOptions.FromConfiguration(builder.Configuration, requireConfiguredSecret: builder.Environment.IsProduction());
 
-builder.Services.AddApplication(builder.Configuration["BusinessTimeZone"] ?? "America/Sao_Paulo");
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, jwtOptions);
 builder.Services.AddJwtAuthentication(jwtOptions);
 

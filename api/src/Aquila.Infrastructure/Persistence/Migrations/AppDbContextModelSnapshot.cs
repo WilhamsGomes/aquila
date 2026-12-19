@@ -206,6 +206,11 @@ namespace Aquila.Infrastructure.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
 
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("discount_amount");
+
                     b.Property<decimal>("LineTotal")
                         .ValueGeneratedOnAddOrUpdate()
                         .HasPrecision(12, 2)
@@ -242,6 +247,8 @@ namespace Aquila.Infrastructure.Persistence.Migrations
 
                     b.ToTable("order_items", null, t =>
                         {
+                            t.HasCheckConstraint("ck_order_items_discount_amount_range", "discount_amount >= 0 AND discount_amount <= line_total");
+
                             t.HasCheckConstraint("ck_order_items_quantity_positive", "quantity > 0");
 
                             t.HasCheckConstraint("ck_order_items_unit_price_positive", "unit_price > 0");

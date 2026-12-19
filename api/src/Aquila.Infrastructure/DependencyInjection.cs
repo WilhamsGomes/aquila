@@ -1,4 +1,5 @@
 using Aquila.Application.Abstractions;
+using Aquila.Infrastructure.Analytics;
 using Aquila.Infrastructure.Persistence;
 using Aquila.Infrastructure.Persistence.Seed;
 using Aquila.Infrastructure.Repositories;
@@ -6,6 +7,7 @@ using Aquila.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Aquila.Infrastructure;
 
@@ -23,7 +25,9 @@ public static class DependencyInjection
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
             .UseSnakeCaseNamingConvention());
 
-        services.AddSingleton(TimeProvider.System);
+        DapperConfiguration.Configure();
+
+        services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(jwtOptions);
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
         services.AddSingleton<IAccessTokenGenerator, JwtAccessTokenGenerator>();
@@ -33,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IDashboardQueries, DashboardQueries>();
         services.AddScoped<DatabaseInitializer>();
 
         return services;

@@ -1,0 +1,158 @@
+Limit  (cost=5573.72..5573.75 rows=10 width=191) (actual time=54.396..54.411 rows=10.00 loops=1)
+  Buffers: shared hit=40024
+  ->  Sort  (cost=5573.72..5573.85 rows=50 width=191) (actual time=54.394..54.408 rows=10.00 loops=1)
+        Sort Key: r."position", r.revenue DESC, r.product_id
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=40024
+        ->  Nested Loop  (cost=5562.78..5572.64 rows=50 width=191) (actual time=54.307..54.370 rows=45.00 loops=1)
+              Buffers: shared hit=40021
+              ->  Hash Right Join  (cost=5562.64..5569.37 rows=50 width=182) (actual time=54.284..54.331 rows=45.00 loops=1)
+                    Hash Cond: (oi.product_id = r.product_id)
+                    Buffers: shared hit=40011
+                    ->  WindowAgg  (cost=2767.17..2770.65 rows=200 width=48) (actual time=18.184..18.206 rows=44.00 loops=1)
+                          Window: w1 AS (ORDER BY (sum((sum(oi.quantity)))) ROWS UNBOUNDED PRECEDING)
+                          Storage: Memory  Maximum Storage: 17kB
+                          Buffers: shared hit=16172
+                          ->  Sort  (cost=2767.15..2767.65 rows=200 width=40) (actual time=18.172..18.177 rows=44.00 loops=1)
+                                Sort Key: (sum((sum(oi.quantity)))) DESC
+                                Sort Method: quicksort  Memory: 26kB
+                                Buffers: shared hit=16172
+                                ->  GroupAggregate  (cost=2706.59..2759.51 rows=200 width=40) (actual time=10.826..18.148 rows=44.00 loops=1)
+                                      Group Key: oi.product_id
+                                      Buffers: shared hit=16172
+                                      ->  GroupAggregate  (cost=2706.59..2748.94 rows=538 width=167) (actual time=10.718..18.105 rows=170.00 loops=1)
+                                            Group Key: oi.product_id, (((o.order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date), p_1.sku, c_1.name
+                                            Buffers: shared hit=16172
+                                            ->  Incremental Sort  (cost=2706.59..2734.15 rows=538 width=59) (actual time=10.695..16.785 rows=9100.00 loops=1)
+                                                  Sort Key: oi.product_id, (((o.order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date), p_1.sku, c_1.name
+                                                  Presorted Key: oi.product_id
+                                                  Full-sort Groups: 44  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+                                                  Pre-sorted Groups: 41  Sort Method: quicksort  Average Memory: 42kB  Peak Memory: 43kB
+                                                  Buffers: shared hit=16172
+                                                  ->  Merge Join  (cost=2706.19..2717.20 rows=538 width=59) (actual time=10.511..14.094 rows=9100.00 loops=1)
+                                                        Merge Cond: (p_1.id = oi.product_id)
+                                                        Buffers: shared hit=16172
+                                                        ->  Sort  (cost=4.27..4.39 rows=50 width=51) (actual time=0.058..0.063 rows=50.00 loops=1)
+                                                              Sort Key: p_1.id
+                                                              Sort Method: quicksort  Memory: 28kB
+                                                              Buffers: shared hit=2
+                                                              ->  Hash Join  (cost=1.11..2.85 rows=50 width=51) (actual time=0.022..0.045 rows=50.00 loops=1)
+                                                                    Hash Cond: (p_1.category_id = c_1.id)
+                                                                    Buffers: shared hit=2
+                                                                    ->  Seq Scan on products p_1  (cost=0.00..1.50 rows=50 width=38) (actual time=0.001..0.003 rows=50.00 loops=1)
+                                                                          Buffers: shared hit=1
+                                                                    ->  Hash  (cost=1.05..1.05 rows=5 width=17) (actual time=0.008..0.008 rows=5.00 loops=1)
+                                                                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                          Buffers: shared hit=1
+                                                                          ->  Seq Scan on categories c_1  (cost=0.00..1.05 rows=5 width=17) (actual time=0.003..0.004 rows=5.00 loops=1)
+                                                                                Buffers: shared hit=1
+                                                        ->  Sort  (cost=2701.92..2703.27 rows=538 width=20) (actual time=10.437..10.842 rows=9100.00 loops=1)
+                                                              Sort Key: oi.product_id
+                                                              Sort Method: quicksort  Memory: 740kB
+                                                              Buffers: shared hit=16170
+                                                              ->  Nested Loop  (cost=6.96..2677.52 rows=538 width=20) (actual time=0.254..8.764 rows=9100.00 loops=1)
+                                                                    Buffers: shared hit=16170
+                                                                    ->  Bitmap Heap Scan on orders o  (cost=6.54..481.27 rows=220 width=16) (actual time=0.227..1.245 rows=3850.00 loops=1)
+                                                                          Recheck Cond: ((((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date >= '2026-10-20'::date) AND (((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date <= '2026-11-18'::date) AND ((status)::text = 'CONFIRMED'::text))
+                                                                          Heap Blocks: exact=719
+                                                                          Buffers: shared hit=724
+                                                                          ->  Bitmap Index Scan on ix_orders_confirmed_sale_date  (cost=0.00..6.49 rows=220 width=0) (actual time=0.161..0.161 rows=3850.00 loops=1)
+                                                                                Index Cond: ((((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date >= '2026-10-20'::date) AND (((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date <= '2026-11-18'::date))
+                                                                                Index Searches: 1
+                                                                                Buffers: shared hit=5
+                                                                    ->  Index Scan using ix_order_items_order_id_product_id on order_items oi  (cost=0.42..9.95 rows=3 width=20) (actual time=0.001..0.002 rows=2.36 loops=3850)
+                                                                          Index Cond: (order_id = o.id)
+                                                                          Index Searches: 3850
+                                                                          Buffers: shared hit=15446
+                    ->  Hash  (cost=2794.84..2794.84 rows=50 width=142) (actual time=36.087..36.096 rows=45.00 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                          Buffers: shared hit=23839
+                          ->  Merge Join  (cost=2793.09..2794.84 rows=50 width=142) (actual time=36.058..36.079 rows=45.00 loops=1)
+                                Merge Cond: (r.product_id = p.id)
+                                Buffers: shared hit=23839
+                                ->  Sort  (cost=2790.18..2790.68 rows=200 width=112) (actual time=36.019..36.028 rows=45.00 loops=1)
+                                      Sort Key: r.product_id
+                                      Sort Method: quicksort  Memory: 27kB
+                                      Buffers: shared hit=23838
+                                      ->  Subquery Scan on r  (cost=2779.00..2782.53 rows=200 width=112) (actual time=35.986..36.012 rows=45.00 loops=1)
+                                            Buffers: shared hit=23838
+                                            ->  WindowAgg  (cost=2779.00..2780.53 rows=200 width=112) (actual time=35.985..36.007 rows=45.00 loops=1)
+                                                  Window: w2 AS ()
+                                                  Storage: Memory  Maximum Storage: 19kB
+                                                  Buffers: shared hit=23838
+                                                  ->  WindowAgg  (cost=2773.05..2776.53 rows=200 width=80) (actual time=35.949..35.974 rows=45.00 loops=1)
+                                                        Window: w1 AS (ORDER BY cs.units ROWS UNBOUNDED PRECEDING)
+                                                        Storage: Memory  Maximum Storage: 17kB
+                                                        Buffers: shared hit=23838
+                                                        ->  Sort  (cost=2773.03..2773.53 rows=200 width=72) (actual time=35.940..35.948 rows=45.00 loops=1)
+                                                              Sort Key: cs.units DESC
+                                                              Sort Method: quicksort  Memory: 26kB
+                                                              Buffers: shared hit=23838
+                                                              ->  Subquery Scan on cs  (cost=2706.59..2765.39 rows=200 width=72) (actual time=21.081..35.917 rows=45.00 loops=1)
+                                                                    Buffers: shared hit=23838
+                                                                    ->  GroupAggregate  (cost=2706.59..2765.39 rows=200 width=72) (actual time=21.081..35.904 rows=45.00 loops=1)
+                                                                          Group Key: oi_1.product_id
+                                                                          Buffers: shared hit=23838
+                                                                          ->  GroupAggregate  (cost=2706.59..2752.98 rows=538 width=167) (actual time=20.567..35.802 rows=229.00 loops=1)
+                                                                                Group Key: oi_1.product_id, (((o_1.order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date), p_2.sku, c_2.name
+                                                                                Buffers: shared hit=23838
+                                                                                ->  Incremental Sort  (cost=2706.59..2734.15 rows=538 width=70) (actual time=20.545..32.300 rows=13200.00 loops=1)
+                                                                                      Sort Key: oi_1.product_id, (((o_1.order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date), p_2.sku, c_2.name
+                                                                                      Presorted Key: oi_1.product_id
+                                                                                      Full-sort Groups: 45  Sort Method: quicksort  Average Memory: 31kB  Peak Memory: 31kB
+                                                                                      Pre-sorted Groups: 43  Sort Method: quicksort  Average Memory: 61kB  Peak Memory: 65kB
+                                                                                      Buffers: shared hit=23838
+                                                                                      ->  Merge Join  (cost=2706.19..2717.20 rows=538 width=70) (actual time=20.328..27.422 rows=13200.00 loops=1)
+                                                                                            Merge Cond: (p_2.id = oi_1.product_id)
+                                                                                            Buffers: shared hit=23832
+                                                                                            ->  Sort  (cost=4.27..4.39 rows=50 width=51) (actual time=0.065..0.071 rows=50.00 loops=1)
+                                                                                                  Sort Key: p_2.id
+                                                                                                  Sort Method: quicksort  Memory: 28kB
+                                                                                                  Buffers: shared hit=2
+                                                                                                  ->  Hash Join  (cost=1.11..2.85 rows=50 width=51) (actual time=0.039..0.049 rows=50.00 loops=1)
+                                                                                                        Hash Cond: (p_2.category_id = c_2.id)
+                                                                                                        Buffers: shared hit=2
+                                                                                                        ->  Seq Scan on products p_2  (cost=0.00..1.50 rows=50 width=38) (actual time=0.011..0.013 rows=50.00 loops=1)
+                                                                                                              Buffers: shared hit=1
+                                                                                                        ->  Hash  (cost=1.05..1.05 rows=5 width=17) (actual time=0.015..0.015 rows=5.00 loops=1)
+                                                                                                              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                                                              Buffers: shared hit=1
+                                                                                                              ->  Seq Scan on categories c_2  (cost=0.00..1.05 rows=5 width=17) (actual time=0.008..0.009 rows=5.00 loops=1)
+                                                                                                                    Buffers: shared hit=1
+                                                                                            ->  Sort  (cost=2701.92..2703.27 rows=538 width=31) (actual time=20.240..21.844 rows=13200.00 loops=1)
+                                                                                                  Sort Key: oi_1.product_id
+                                                                                                  Sort Method: quicksort  Memory: 1081kB
+                                                                                                  Buffers: shared hit=23830
+                                                                                                  ->  Nested Loop  (cost=6.96..2677.52 rows=538 width=31) (actual time=0.316..17.894 rows=13200.00 loops=1)
+                                                                                                        Buffers: shared hit=23830
+                                                                                                        ->  Bitmap Heap Scan on orders o_1  (cost=6.54..481.27 rows=220 width=16) (actual time=0.299..3.241 rows=5750.00 loops=1)
+                                                                                                              Recheck Cond: ((((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date >= '2026-11-19'::date) AND (((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date <= '2026-12-18'::date) AND ((status)::text = 'CONFIRMED'::text))
+                                                                                                              Heap Blocks: exact=719
+                                                                                                              Buffers: shared hit=726
+                                                                                                              ->  Bitmap Index Scan on ix_orders_confirmed_sale_date  (cost=0.00..6.49 rows=220 width=0) (actual time=0.229..0.229 rows=5750.00 loops=1)
+                                                                                                                    Index Cond: ((((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date >= '2026-11-19'::date) AND (((order_date AT TIME ZONE 'America/Sao_Paulo'::text))::date <= '2026-12-18'::date))
+                                                                                                                    Index Searches: 1
+                                                                                                                    Buffers: shared hit=7
+                                                                                                        ->  Index Scan using ix_order_items_order_id_product_id on order_items oi_1  (cost=0.42..9.95 rows=3 width=31) (actual time=0.002..0.002 rows=2.30 loops=5750)
+                                                                                                              Index Cond: (order_id = o_1.id)
+                                                                                                              Index Searches: 5750
+                                                                                                              Buffers: shared hit=23104
+                                ->  Sort  (cost=2.91..3.04 rows=50 width=38) (actual time=0.036..0.037 rows=50.00 loops=1)
+                                      Sort Key: p.id
+                                      Sort Method: quicksort  Memory: 27kB
+                                      Buffers: shared hit=1
+                                      ->  Seq Scan on products p  (cost=0.00..1.50 rows=50 width=38) (actual time=0.013..0.017 rows=50.00 loops=1)
+                                            Buffers: shared hit=1
+              ->  Memoize  (cost=0.14..0.40 rows=1 width=17) (actual time=0.001..0.001 rows=1.00 loops=45)
+                    Cache Key: p.category_id
+                    Cache Mode: logical
+                    Hits: 40  Misses: 5  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                    Buffers: shared hit=10
+                    ->  Index Scan using pk_categories on categories c  (cost=0.13..0.39 rows=1 width=17) (actual time=0.003..0.003 rows=1.00 loops=5)
+                          Index Cond: (id = p.category_id)
+                          Index Searches: 5
+                          Buffers: shared hit=10
+Planning:
+  Buffers: shared hit=625
+Planning Time: 4.397 ms
+Execution Time: 55.030 ms

@@ -12,6 +12,7 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         {
             t.HasCheckConstraint("ck_order_items_quantity_positive", "quantity > 0");
             t.HasCheckConstraint("ck_order_items_unit_price_positive", "unit_price > 0");
+            t.HasCheckConstraint("ck_order_items_discount_amount_range", "discount_amount >= 0 AND discount_amount <= line_total");
         });
 
         builder.HasKey(i => i.Id);
@@ -20,6 +21,7 @@ public class OrderItemConfiguration : IEntityTypeConfiguration<OrderItem>
         builder.Property(i => i.LineTotal)
             .HasPrecision(12, 2)
             .HasComputedColumnSql("quantity * unit_price", stored: true);
+        builder.Property(i => i.DiscountAmount).HasPrecision(12, 2);
 
         builder.HasOne(i => i.Product)
             .WithMany()

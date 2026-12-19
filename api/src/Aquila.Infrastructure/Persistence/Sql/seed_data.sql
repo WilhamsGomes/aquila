@@ -288,6 +288,11 @@ CROSS JOIN LATERAL (
 ) b
 WHERE b.initial_quantity > 0;
 
+SELECT fn_allocate_order_discount(o.id)
+FROM orders o
+JOIN seed_order_ids i ON i.id = o.id
+WHERE o.status <> 'PENDING';
+
 DROP TABLE seed_order_ids;
 DROP TABLE seed_orders;
 DROP TABLE seed_customers;

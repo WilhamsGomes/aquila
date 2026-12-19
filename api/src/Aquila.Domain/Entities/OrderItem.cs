@@ -12,6 +12,7 @@ public class OrderItem
     public int Quantity { get; private set; }
     public decimal UnitPrice { get; private set; }
     public decimal LineTotal { get; private set; }
+    public decimal DiscountAmount { get; private set; }
 
     private OrderItem() { }
 

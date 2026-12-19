@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import { HomeRedirect, RequireAuth, RequirePermission } from '@/auth/guards'
 import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/pages/LoginPage'
+import { CustomersPage } from '@/pages/customers/CustomersPage'
 import { PendingPage } from '@/pages/PendingPage'
 import { NewOrderPage } from '@/pages/orders/NewOrderPage'
 import { OrderDetailPage } from '@/pages/orders/OrderDetailPage'
@@ -32,7 +33,7 @@ export function App() {
           <Route element={<RequirePermission permission="viewData" />}>
             <Route path="/pedidos" element={<OrdersPage />} />
             <Route path="/pedidos/:id" element={<OrderDetailPage />} />
-            <Route path="/clientes/*" element={<PendingPage title="Clientes" />} />
+            <Route path="/clientes" element={<CustomersPage />} />
             <Route path="/produtos/*" element={<PendingPage title="Produtos" />} />
           </Route>
         </Route>

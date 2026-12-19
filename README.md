@@ -185,6 +185,7 @@ Os scripts SQL ficam em `api/src/Aquila.Infrastructure/Persistence/Sql`. As proc
 
 | Documento | Conteúdo |
 |---|---|
+| [docs/decisoes.md](docs/decisoes.md) | Decisões técnicas, com motivos, alternativas e limitações conhecidas |
 | [docs/execucao.md](docs/execucao.md) | Execução com Docker, variáveis de ambiente e imagens |
 | [docs/diagrama-database.md](docs/diagrama-database.md) | Modelo do banco (Mermaid). Também em [SVG](docs/diagrama-database.svg). |
 | [docs/analytics/README.md](docs/analytics/README.md) | Views analíticas, rateio do desconto, consultas com CTE e janela, `EXPLAIN` |

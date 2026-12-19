@@ -4,6 +4,9 @@ import { HomeRedirect, RequireAuth, RequirePermission } from '@/auth/guards'
 import { AppShell } from '@/components/layout/AppShell'
 import { LoginPage } from '@/pages/LoginPage'
 import { PendingPage } from '@/pages/PendingPage'
+import { NewOrderPage } from '@/pages/orders/NewOrderPage'
+import { OrderDetailPage } from '@/pages/orders/OrderDetailPage'
+import { OrdersPage } from '@/pages/orders/OrdersPage'
 
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 
@@ -23,8 +26,12 @@ export function App() {
               }
             />
           </Route>
+          <Route element={<RequirePermission permission="operateOrders" />}>
+            <Route path="/pedidos/novo" element={<NewOrderPage />} />
+          </Route>
           <Route element={<RequirePermission permission="viewData" />}>
-            <Route path="/pedidos/*" element={<PendingPage title="Pedidos" />} />
+            <Route path="/pedidos" element={<OrdersPage />} />
+            <Route path="/pedidos/:id" element={<OrderDetailPage />} />
             <Route path="/clientes/*" element={<PendingPage title="Clientes" />} />
             <Route path="/produtos/*" element={<PendingPage title="Produtos" />} />
           </Route>

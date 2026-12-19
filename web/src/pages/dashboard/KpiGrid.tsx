@@ -24,12 +24,12 @@ function Kpi({
 }) {
   return (
     <div className="flex flex-col justify-between gap-3 rounded-card border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="text-xs font-medium text-ink-soft">{label}</p>
-        <GrowthBadge value={growth} />
-      </div>
+      <p className="text-xs font-medium text-ink-soft">{label}</p>
       <div>
-        <p className="num text-xl font-semibold tracking-tight sm:text-2xl">{value}</p>
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p className="num text-xl font-semibold tracking-tight sm:text-2xl">{value}</p>
+          <GrowthBadge value={growth} />
+        </div>
         <p className="num mt-1 text-xs text-ink-faint">Anterior: {previous}</p>
       </div>
     </div>

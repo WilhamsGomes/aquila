@@ -7,7 +7,12 @@ export class ApiError extends Error {
   readonly problem: ProblemDetails
 
   constructor(status: number, problem: ProblemDetails) {
-    super(problem.detail ?? problem.title ?? 'Não foi possível concluir a operação.')
+    const fieldErrors = problem.errors ? Object.values(problem.errors).flat() : []
+    super(
+      fieldErrors.length > 0
+        ? fieldErrors.join(' ')
+        : (problem.detail ?? problem.title ?? 'Não foi possível concluir a operação.'),
+    )
     this.status = status
     this.problem = problem
   }

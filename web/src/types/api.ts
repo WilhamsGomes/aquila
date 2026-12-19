@@ -125,3 +125,43 @@ export interface ProblemDetails {
   traceId?: string
   errors?: Record<string, string[]>
 }
+
+export interface Customer {
+  id: number
+  name: string
+  document: string
+  email: string | null
+  phone: string | null
+  active: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface OrderItem {
+  productId: number
+  sku: string
+  productName: string
+  quantity: number
+  unitPrice: number
+  lineTotal: number
+}
+
+export interface OrderDetails {
+  id: number
+  orderDate: string
+  status: OrderStatus
+  customerId: number
+  customerName: string
+  customerDocument: string
+  userId: number
+  userName: string
+  subtotal: number
+  discount: number
+  total: number
+  confirmedAt: string | null
+  cancelledAt: string | null
+  items: OrderItem[]
+}
+
+export type OrderSortField = 'OrderDate' | 'Total' | 'Customer' | 'Id'
+export type SortDirection = 'Asc' | 'Desc'

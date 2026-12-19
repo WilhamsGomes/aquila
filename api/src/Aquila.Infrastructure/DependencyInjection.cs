@@ -25,6 +25,8 @@ public static class DependencyInjection
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName))
             .UseSnakeCaseNamingConvention());
 
+        services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
+
         DapperConfiguration.Configure();
 
         services.TryAddSingleton(TimeProvider.System);

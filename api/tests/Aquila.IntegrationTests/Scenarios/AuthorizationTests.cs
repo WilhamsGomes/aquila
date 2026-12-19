@@ -22,6 +22,15 @@ public class AuthorizationTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Health_check_e_publico_e_confere_o_banco()
+    {
+        var response = await _api.Anonymous().GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("Healthy", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
     public async Task Token_invalido_retorna_401()
     {
         var client = _api.Anonymous();

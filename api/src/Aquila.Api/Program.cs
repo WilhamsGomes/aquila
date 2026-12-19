@@ -11,6 +11,8 @@ using Aquila.Infrastructure.Persistence.Seed;
 using Aquila.Infrastructure.Security;
 using Microsoft.Extensions.Logging.Console;
 
+const string healthPath = "/health";
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<JsonConsoleFormatterOptions>(options =>
@@ -42,7 +44,9 @@ if (jwtOptions.UsesEphemeralKey)
 
 await app.Services.InitializeDatabaseAsync(app.Configuration);
 
-app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments(healthPath),
+    branch => branch.UseMiddleware<RequestLoggingMiddleware>());
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -53,5 +57,6 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks(healthPath).AllowAnonymous();
 
 app.Run();

@@ -110,3 +110,38 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 204) return undefined as T
   return (await response.json()) as T
 }
+
+function fileNameFrom(disposition: string | null, fallback: string) {
+  if (!disposition) return fallback
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+  if (encoded) return decodeURIComponent(encoded[1])
+  const plain = /filename="?([^";]+)"?/i.exec(disposition)
+  return plain ? plain[1] : fallback
+}
+
+export async function download(path: string, fallbackName: string) {
+  const headers = new Headers()
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+
+  let response: Response
+  try {
+    response = await fetch(path, { headers })
+  } catch {
+    throw new ApiError(0, {
+      title: 'Sem conexão',
+      detail: 'Não foi possível falar com a API. Verifique se ela está no ar.',
+    })
+  }
+
+  if (response.status === 401 && accessToken) unauthorizedListener?.()
+  if (!response.ok) throw new ApiError(response.status, await readProblem(response))
+
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileNameFrom(response.headers.get('content-disposition'), fallbackName)
+  document.body.append(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}

@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/context'
 import { firstName, formatDateOnly, greeting, todayInBusinessZone } from '@/lib/format'
 import { AttentionPanel } from './AttentionPanel'
 import { CategoryRevenue } from './CategoryRevenue'
+import { ExportMenu } from './ExportMenu'
 import { FilterBar } from './FilterBar'
 import { useDashboardFilters } from './filters'
 import { KpiGrid } from './KpiGrid'
@@ -39,6 +40,7 @@ export function DashboardPage() {
             {fetching && <Loader2 className="size-3.5 animate-spin text-brand" aria-label="Atualizando" />}
           </p>
         </div>
+        <ExportMenu filters={filters} />
       </div>
 
       <FilterBar filters={filters} activePreset={activePreset} onChange={update} />

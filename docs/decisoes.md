@@ -40,6 +40,9 @@ Registro das principais decisões do projeto. Cada uma traz o motivo, as alterna
   - [28. Permissões espelhadas no front](#28-permissões-espelhadas-no-front)
   - [29. Sessão no localStorage](#29-sessão-no-localstorage)
   - [30. Prévia do desconto e "criar e confirmar"](#30-prévia-do-desconto-e-criar-e-confirmar)
+- **Extras:**
+  - [31. Previsão de ruptura por média simples](#31-previsão-de-ruptura-por-média-simples)
+  - [32. Exportação CSV pelo painel](#32-exportação-csv-pelo-painel)
 - [Limitações conhecidas](#limitações-conhecidas)
 
 ---
@@ -501,6 +504,26 @@ O `/health` também responde 503 quando o banco cai.
 
 ---
 
+## Extras
+
+### 31. Previsão de ruptura por média simples
+
+**Decisão:** a demanda diária é a média das unidades vendidas em pedidos confirmados nos últimos 30 dias; dias sem venda contam como zero. A cobertura é o estoque atual dividido por essa demanda, e a data de ruptura é hoje mais a cobertura, arredondada para baixo. O cálculo fica na função `fn_stock_forecast`, exposta em `GET /api/dashboard/stock-forecast` e na aba Ruptura do painel.
+
+**Motivo:** a conta cabe numa frase, pode ser conferida em SQL e não traz dependência nova. Um modelo de machine learning sobre dados fictícios não justificaria a complexidade.
+
+**Alternativa considerada:** média ponderada, que dá mais peso aos dias recentes. Fica como evolução, junto com a sazonalidade.
+
+**Limite:** um produto que passou parte da janela sem estoque tem a demanda subestimada, porque não vendeu por falta de produto.
+
+### 32. Exportação CSV pelo painel
+
+**Decisão:** o botão "Exportar CSV" no cabeçalho do painel baixa as vendas por produto, cliente ou pedido com o período e a categoria filtrados na tela. O download é feito com `fetch` autenticado, e o nome do arquivo vem do `Content-Disposition` da API.
+
+**Motivo:** o token fica no cabeçalho `Authorization`, então um link direto para o endpoint não funcionaria. O arquivo é o mesmo que a API gera, sem formatação no navegador.
+
+---
+
 ## Limitações conhecidas
 
 | Limitação | Caminho de melhoria |
@@ -513,4 +536,5 @@ O `/health` também responde 503 quando o banco cai.
 | Sem limite de tentativas de login | Rate limiting nativo do ASP.NET no endpoint de login |
 | Views calculadas a cada consulta | Com volume maior, views materializadas ou tabelas de agregação |
 | Regra de desconto em três lugares | Endpoint de cotação ou faixas de desconto em tabela |
+| Previsão de ruptura não capta sazonalidade nem tendência | Média ponderada ou com sazonalidade |
 | Sem métricas nem tracing | OpenTelemetry |

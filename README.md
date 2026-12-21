@@ -6,6 +6,8 @@ Sistema de vendas, pedidos e estoque. Tem cadastro de clientes e produtos, pedid
 - **Frontend:** React com TypeScript.
 - **Execução:** tudo sobe com um único comando do Docker Compose.
 
+![Painel de vendas](docs/capturas/01-painel-visao-geral.jpg)
+
 ## Principais regras
 
 - **Pedido:** nasce pendente. A confirmação e o cancelamento são feitos por procedures no PostgreSQL (`sp_confirm_order` e `sp_cancel_order`). A baixa e a devolução de estoque acontecem só dentro delas.
@@ -24,7 +26,17 @@ Sistema de vendas, pedidos e estoque. Tem cadastro de clientes e produtos, pedid
 
 ## Como executar
 
-**Pré-requisito:** Docker com Docker Compose.
+### Pré-requisitos e versões
+
+| Item | Versão |
+|---|---|
+| Docker com Docker Compose v2 | Testado no Docker Engine 24.0.5. É o único requisito para rodar com o compose. |
+| .NET SDK | 10 (só para desenvolver ou rodar os testes fora do Docker) |
+| Node.js | 24 (só para desenvolver o frontend fora do Docker) |
+| PostgreSQL | 18, imagem `postgres:18-alpine` |
+| Imagens base | `mcr.microsoft.com/dotnet/sdk:10.0`, `mcr.microsoft.com/dotnet/aspnet:10.0` e `node:24-alpine` |
+
+As versões das bibliotecas estão em [Tecnologias e bibliotecas](#tecnologias-e-bibliotecas).
 
 Na raiz do repositório:
 
@@ -100,6 +112,32 @@ dotnet test
 
 Os testes de integração sobem um PostgreSQL próprio em contêiner e não usam o banco local. Detalhes e resultados estão em [docs/testes/README.md](docs/testes/README.md).
 
+## Passos de validação
+
+Roteiro para conferir o sistema numa base recém-criada. Para começar do zero, rode `docker compose down -v` e depois `docker compose up --build`.
+
+1. **Subida:** http://localhost:8080/health responde `Healthy`, e `docker compose ps` mostra os três serviços `healthy`.
+2. **Perfis:** entre em http://localhost:3000 com cada conta de teste.
+   - Admin vê tudo.
+   - Operator abre direto em Pedidos e não vê o Painel.
+   - Manager vê o Painel e consulta os cadastros, mas não cadastra nem opera pedidos.
+3. **Pedido com desconto:** como Operator, crie um pedido acima de R$ 1.000 e confirme. O pedido mostra 10% de desconto, e o estoque dos produtos baixa na tela de Produtos.
+4. **Cancelamento:** cancele o pedido confirmado. O pedido fica cancelado, e o estoque volta ao valor anterior.
+5. **Estoque insuficiente:** os pedidos 1006 e 1007 da carga disputam a última unidade do Monitor 24 polegadas (INF-002). Confirme o 1006 e depois o 1007: o segundo é recusado com a mensagem "Estoque insuficiente para o produto…" (`AQ006`), e o estoque não fica negativo.
+6. **Acesso negado pela API:** no Swagger, faça login como Operator e chame `GET /api/dashboard/summary`. A resposta é 403.
+7. **Painel:** como Manager, mude o período e a categoria. Os indicadores, o gráfico e as listas acompanham o filtro. Confira as abas Estoque crítico, Ruptura e Pendentes e baixe um CSV em **Exportar CSV**.
+8. **Consistência do banco:**
+
+   ```bash
+   docker exec -i aquila-postgres psql -U aquila -d aquila < docs/analytics/validacao.sql
+   ```
+
+   O rateio não tem divergências, e todas as views somam o mesmo que os pedidos confirmados. O resultado esperado está em [docs/analytics/README.md](docs/analytics/README.md#4-validação-das-views).
+9. **Desempenho:** os planos de execução antes e depois do índice estão em [docs/analytics/explain](docs/analytics/explain).
+10. **Testes automatizados:** na pasta `api/`, `dotnet test` roda 116 testes. O último resultado está em [docs/testes/resultado.md](docs/testes/resultado.md).
+
+As capturas do painel estão em [docs/capturas](docs/capturas).
+
 ## Estrutura do repositório
 
 ```
@@ -118,7 +156,7 @@ web/
     components/             Componentes de interface e layout
     lib/                    Cliente HTTP, formatação e máscaras
     pages/                  Painel, pedidos, clientes e produtos
-docs/                       Diagrama do banco, analytics, testes e execução
+docs/                       Arquitetura, DER, especificação da API, decisões, analytics, testes e capturas
 docker-compose.yml
 ```
 
@@ -181,12 +219,47 @@ Os scripts SQL ficam em `api/src/Aquila.Infrastructure/Persistence/Sql`. As proc
 | Dockerfile da API | `api/Dockerfile`, em dois estágios: build com o SDK e execução com o runtime ASP.NET, sem root |
 | Dockerfile do frontend | `web/Dockerfile`: Node 24 Alpine, build e `vite preview`, sem root |
 
+## Decisões técnicas
+
+As principais escolhas, com o motivo de cada uma. O registro completo, com alternativas e custos, está em [docs/decisoes.md](docs/decisoes.md).
+
+| Decisão | Motivo |
+|---|---|
+| Confirmação e cancelamento em procedures do PostgreSQL | A baixa e a devolução de estoque ficam numa transação só, com trava `FOR UPDATE` em ordem de id. Duas confirmações simultâneas não vendem a mesma unidade. |
+| Regras repetidas no banco com `CHECK` e `UNIQUE` | O estoque nunca fica negativo e o cancelamento não devolve duas vezes, mesmo se outro sistema escrever no banco |
+| Backend em quatro projetos (Domain, Application, Infrastructure, Api) | O compilador garante as dependências; as regras de negócio são testadas sem banco |
+| EF Core para cadastros e Dapper para o painel | O painel usa CTE, funções de janela e `generate_series`, que se escrevem melhor em SQL e se analisam com `EXPLAIN` |
+| Desconto rateado por item com o método do maior resto | Os filtros por produto e categoria somam exatamente o desconto do pedido, sem sobra nem duplicidade |
+| Datas de venda no fuso `America/Sao_Paulo` | Uma venda às 22h não cai no dia seguinte por causa do UTC |
+| Índice parcial de expressão em pedidos confirmados | Atende o filtro por data de venda do painel; o ganho está documentado com `EXPLAIN` |
+| Previsão de ruptura por média simples de 30 dias | Explicável em uma frase e auditável em SQL, sem dependência nova |
+| Testes de integração com PostgreSQL real via Testcontainers | As procedures, os `CHECK` e a concorrência só são testados de verdade no banco real |
+| Frontend servido pelo `vite preview` com proxy de `/api` | Sem CORS e sem um servidor web a mais no compose |
+
+## Limitações conhecidas
+
+| Limitação | Caminho de melhoria |
+|---|---|
+| Busca com `ILIKE '%texto%'` não usa índice B-tree | Extensão `pg_trgm` com índice GIN |
+| Paginação por `OFFSET` fica cara em páginas altas | Paginação por cursor (keyset) |
+| Sem ajuste manual de estoque | Endpoint que grave uma movimentação `ADJUSTMENT` |
+| Categoria da venda é a atual do produto | Gravar a categoria no item na confirmação |
+| Sem revogação de token nem refresh token | Refresh token com rotação; checar o usuário no banco nas operações sensíveis |
+| Sem limite de tentativas de login | Rate limiting nativo do ASP.NET no endpoint de login |
+| Views calculadas a cada consulta | Com volume maior, views materializadas ou tabelas de agregação |
+| Regra de desconto em três lugares (domínio, SQL e prévia no frontend) | Endpoint de cotação ou faixas de desconto em tabela |
+| Previsão de ruptura não capta sazonalidade nem tendência | Média ponderada ou com sazonalidade |
+| Sem métricas nem tracing | OpenTelemetry |
+
 ## Documentação
 
 | Documento | Conteúdo |
 |---|---|
+| [docs/arquitetura.md](docs/arquitetura.md) | Diagrama da arquitetura, camadas do backend e fluxo de confirmação do pedido |
+| [docs/api/README.md](docs/api/README.md) | Especificação da API: endpoints, perfis e erros. O OpenAPI completo está em [docs/api/openapi.json](docs/api/openapi.json). |
 | [docs/decisoes.md](docs/decisoes.md) | Decisões técnicas, com motivos, alternativas e limitações conhecidas |
 | [docs/execucao.md](docs/execucao.md) | Execução com Docker, variáveis de ambiente e imagens |
 | [docs/diagrama-database.md](docs/diagrama-database.md) | Modelo do banco (Mermaid). Também em [SVG](docs/diagrama-database.svg). |
 | [docs/analytics/README.md](docs/analytics/README.md) | Views analíticas, rateio do desconto, consultas com CTE e janela, `EXPLAIN` |
-| [docs/testes/README.md](docs/testes/README.md) | Como os testes funcionam e o que cobrem |
+| [docs/testes/README.md](docs/testes/README.md) | Como os testes funcionam e o que cobrem. O resultado da última execução está em [docs/testes/resultado.md](docs/testes/resultado.md). |
+| [docs/capturas](docs/capturas) | Capturas do painel: visão geral, previsão de ruptura, exportação CSV e rankings |

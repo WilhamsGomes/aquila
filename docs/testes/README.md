@@ -28,7 +28,7 @@ dotnet test tests/Aquila.IntegrationTests
 - No fim, o contêiner é removido.
 - Nenhum banco local é usado ou alterado, e não é preciso configurar nada antes.
 
-O resultado da última execução está em [resultado.md](resultado.md): 106 testes, todos aprovados (57 unitários e 49 de integração).
+O resultado da última execução está em [resultado.md](resultado.md): 116 testes, todos aprovados (62 unitários e 54 de integração).
 
 ## Testes unitários (`Aquila.UnitTests`)
 
@@ -40,7 +40,7 @@ Eles rodam sem banco e sem rede, em menos de 1 segundo.
 | `MoneyTests` | Arredondamento em 2 casas, com o meio centavo indo para longe do zero, inclusive em valores negativos |
 | `OrderTests` | Totais e faixa de desconto do pedido; total da linha em centavos; mesmo produto vira um item; preço histórico no item; quantidade inválida; produto ou cliente inativo; pedido sem itens não confirma |
 | `ProductTests` | Estoque crítico (saldo ≤ mínimo), normalização de SKU, nome e preço, validações |
-| `DashboardServiceTests` | Período padrão de 30 dias no fuso `America/Sao_Paulo`; período anterior de mesma duração; limite de 731 dias; ticket médio; crescimento nulo quando o período anterior é zero; granularidade automática; ordenação inválida |
+| `DashboardServiceTests` | Período padrão de 30 dias no fuso `America/Sao_Paulo`; período anterior de mesma duração; limite de 731 dias; ticket médio; crescimento nulo quando o período anterior é zero; granularidade automática; ordenação inválida; previsão de ruptura com padrões de 30 dias, data de referência no fuso de negócio e limites de janela e horizonte |
 
 O `DashboardServiceTests` usa um relógio fixo (`FakeTimeProvider`) e uma implementação falsa de `IDashboardQueries`. Assim a regra de negócio é testada sem SQL.
 
@@ -78,6 +78,10 @@ Cada teste chama a API por HTTP, com o login real de cada perfil, e confere o re
 | `Funcoes_sql_de_desconto_e_total_batem_com_o_dominio` | `fn_calculate_discount` e `fn_calculate_total` (desafio 06) dão o mesmo resultado que `DiscountPolicy` em C#, nos limites e nos casos de arredondamento |
 | `Rateio_do_desconto_fecha_com_o_desconto_de_cada_pedido` | Na carga inteira, a soma de `order_items.discount_amount` é igual a `orders.discount` |
 | `Views_somam_o_mesmo_que_os_pedidos_confirmados` | Cada uma das 4 views soma a mesma receita líquida e as mesmas unidades dos pedidos confirmados |
+| `Produto_vendido_na_janela_aparece_com_cobertura_e_data_de_ruptura` | Produto com 7 unidades e 6 vendidas: demanda 0,20/dia, cobertura 5,0 dias e ruptura em hoje + 5 |
+| `Produto_sem_venda_nao_entra_na_previsao` | Produto sem venda na janela fica fora da previsão de ruptura |
+| `Horizonte_fora_do_limite_retorna_400` | Horizonte acima de 90 dias é recusado com 400 |
+| `Operador_nao_acessa_a_previsao` | Operador recebe 403 na previsão de ruptura |
 
 ## Os testes detectam erro de verdade?
 

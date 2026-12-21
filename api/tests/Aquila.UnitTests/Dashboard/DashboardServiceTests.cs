@@ -103,6 +103,29 @@ public class DashboardServiceTests
             new DashboardPage(1, 20)));
     }
 
+    [Fact]
+    public async Task Previsao_de_ruptura_usa_hoje_no_fuso_de_negocio_e_padroes_de_30_dias()
+    {
+        var result = await _service.GetStockForecastAsync(new StockForecastInput(null, null, 3));
+
+        Assert.Equal((new DateOnly(2026, 12, 18), 30, 30, (int?)3), _queries.ForecastRequest);
+        Assert.Equal(new DateOnly(2026, 12, 18), result.ReferenceDate);
+        Assert.Equal(30, result.WindowDays);
+        Assert.Equal(30, result.HorizonDays);
+    }
+
+    [Theory]
+    [InlineData(6, 30)]
+    [InlineData(181, 30)]
+    [InlineData(30, 0)]
+    [InlineData(30, 91)]
+    public async Task Previsao_de_ruptura_rejeita_janela_ou_horizonte_fora_dos_limites(int windowDays, int horizonDays)
+    {
+        await Assert.ThrowsAsync<DomainException>(() =>
+            _service.GetStockForecastAsync(new StockForecastInput(windowDays, horizonDays, null)));
+        Assert.Null(_queries.ForecastRequest);
+    }
+
     private sealed class FakeDashboardQueries : IDashboardQueries
     {
         public Queue<SalesTotals> Totals { get; } = new();
@@ -138,5 +161,14 @@ public class DashboardServiceTests
         public Task<PagedResult<OrderSalesRow>> GetOrderSalesAsync(
             DashboardFilter filter, DashboardSort sort, DashboardPage? page, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PagedResult<OrderSalesRow>([], 1, 20, 0));
+
+        public (DateOnly ReferenceDate, int WindowDays, int HorizonDays, int? CategoryId)? ForecastRequest { get; private set; }
+
+        public Task<IReadOnlyList<StockForecastRow>> GetStockForecastAsync(
+            DateOnly referenceDate, int windowDays, int horizonDays, int? categoryId, CancellationToken cancellationToken = default)
+        {
+            ForecastRequest = (referenceDate, windowDays, horizonDays, categoryId);
+            return Task.FromResult<IReadOnlyList<StockForecastRow>>([]);
+        }
     }
 }

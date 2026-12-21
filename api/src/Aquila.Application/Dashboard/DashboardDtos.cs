@@ -94,3 +94,20 @@ public record OrderSalesRow
     public decimal DiscountAmount { get; init; }
     public decimal NetAmount { get; init; }
 }
+
+public record StockForecastRow
+{
+    public long ProductId { get; init; }
+    public string Sku { get; init; } = "";
+    public string ProductName { get; init; } = "";
+    public int CategoryId { get; init; }
+    public string CategoryName { get; init; } = "";
+    public int StockQuantity { get; init; }
+    public int MinStock { get; init; }
+    public long UnitsSold { get; init; }
+    public decimal DailyDemand { get; init; }
+    public decimal CoverageDays { get; init; }
+    public DateOnly StockoutDate { get; init; }
+}
+
+public record StockForecastDto(DateOnly ReferenceDate, int WindowDays, int HorizonDays, IReadOnlyList<StockForecastRow> Items);

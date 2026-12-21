@@ -35,3 +35,5 @@ public enum DashboardSortField
 public record DashboardSort(DashboardSortField Field, SortDirection Direction);
 
 public record DashboardPage(int Page, int PageSize);
+
+public record StockForecastInput(int? WindowDays, int? HorizonDays, int? CategoryId);

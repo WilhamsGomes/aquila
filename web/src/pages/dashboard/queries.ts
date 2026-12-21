@@ -8,6 +8,7 @@ import type {
   PagedResult,
   Product,
   RevenueEvolution,
+  StockForecast,
   TopProduct,
 } from '@/types/api'
 import type { DashboardFilters } from './filters'
@@ -73,5 +74,12 @@ export function usePendingOrders() {
       api<PagedResult<OrderSummary>>(
         `/api/orders${buildQuery({ status: 'Pending', sortBy: 'OrderDate', sortDirection: 'Asc', pageSize: 5 })}`,
       ),
+  })
+}
+
+export function useStockForecast(categoryId?: number) {
+  return useQuery({
+    queryKey: ['dashboard', 'stock-forecast', categoryId],
+    queryFn: () => api<StockForecast>(`/api/dashboard/stock-forecast${buildQuery({ categoryId })}`),
   })
 }

@@ -165,3 +165,24 @@ export interface OrderDetails {
 
 export type OrderSortField = 'OrderDate' | 'Total' | 'Customer' | 'Id'
 export type SortDirection = 'Asc' | 'Desc'
+
+export interface StockForecastItem {
+  productId: number
+  sku: string
+  productName: string
+  categoryId: number
+  categoryName: string
+  stockQuantity: number
+  minStock: number
+  unitsSold: number
+  dailyDemand: number
+  coverageDays: number
+  stockoutDate: string
+}
+
+export interface StockForecast {
+  referenceDate: string
+  windowDays: number
+  horizonDays: number
+  items: StockForecastItem[]
+}

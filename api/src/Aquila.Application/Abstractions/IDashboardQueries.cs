@@ -40,4 +40,11 @@ public interface IDashboardQueries
         DashboardSort sort,
         DashboardPage? page,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<StockForecastRow>> GetStockForecastAsync(
+        DateOnly referenceDate,
+        int windowDays,
+        int horizonDays,
+        int? categoryId,
+        CancellationToken cancellationToken = default);
 }

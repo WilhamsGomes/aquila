@@ -50,6 +50,14 @@ public class DashboardController(DashboardService dashboard, BusinessCalendar ca
     public async Task<IActionResult> RevenueByCategory([FromQuery] DashboardQuery query, CancellationToken cancellationToken) =>
         Ok(await dashboard.GetRevenueByCategoryAsync(query.ToInput(), cancellationToken));
 
+    [HttpGet("stock-forecast")]
+    [EndpointSummary("Previsão de ruptura de estoque")]
+    [EndpointDescription("Demanda média diária = unidades vendidas em pedidos confirmados na janela, dividida pelos dias da janela (dias sem venda contam como zero). Cobertura = estoque atual / demanda diária; data de ruptura = hoje + cobertura arredondada para baixo. Só produtos ativos com venda na janela e cobertura até o horizonte, do mais urgente para o menos urgente.")]
+    [ProducesResponseType<StockForecastDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> StockForecast([FromQuery] StockForecastQuery query, CancellationToken cancellationToken) =>
+        Ok(await dashboard.GetStockForecastAsync(query.ToInput(), cancellationToken));
+
     [HttpGet("sales-by-product")]
     [EndpointSummary("Tabela analítica por produto, paginada e ordenada")]
     [EndpointDescription("Ordenação: NetAmount, GrossAmount, DiscountAmount, Units, Orders ou Name. " + FiltersDescription)]

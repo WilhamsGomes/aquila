@@ -1,14 +1,17 @@
-import { ChevronRight, Clock, PackageX } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Card, CardHeader } from '@/components/ui/card'
 import { ErrorState, Skeleton } from '@/components/ui/feedback'
-import { formatCurrency, formatDateTime, formatInteger } from '@/lib/format'
+import { formatCurrency, formatDateOnly, formatDateTime, formatInteger } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import type { OrderSummary, PagedResult, Product } from '@/types/api'
-import { useCriticalStock, usePendingOrders } from './queries'
+import type { OrderSummary, PagedResult, Product, StockForecast } from '@/types/api'
+import { useCriticalStock, usePendingOrders, useStockForecast } from './queries'
 
-type TabKey = 'stock' | 'pending'
+type TabKey = 'stock' | 'forecast' | 'pending'
+
+const FORECAST_LIMIT = 5
+const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
 function daysSince(value: string) {
   return Math.floor((Date.now() - new Date(value).getTime()) / 86_400_000)
@@ -60,6 +63,48 @@ function CriticalStockList({ data }: { data: PagedResult<Product> }) {
   )
 }
 
+function StockForecastList({ data }: { data: StockForecast }) {
+  if (data.items.length === 0) {
+    return (
+      <p className="px-5 py-4 text-sm text-ink-faint">
+        Nenhum produto deve esgotar nos próximos {data.horizonDays} dias no ritmo atual de vendas.
+      </p>
+    )
+  }
+  return (
+    <ul className="px-3">
+      {data.items.slice(0, FORECAST_LIMIT).map((item) => {
+        const empty = item.stockQuantity === 0
+        const days = Math.floor(item.coverageDays)
+        const urgent = days <= 7
+        return (
+          <li key={item.productId} className="rounded-lg px-2 py-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="truncate text-sm font-medium">{item.productName}</p>
+              <p
+                className={cn(
+                  'num shrink-0 text-xs font-semibold',
+                  empty || urgent ? 'text-negative' : 'text-warning',
+                )}
+              >
+                {empty ? 'Esgotado' : days === 0 ? 'esgota hoje' : days === 1 ? 'em 1 dia' : `em ${days} dias`}
+              </p>
+            </div>
+            <div className="mt-0.5 flex items-baseline justify-between gap-3 text-xs text-ink-faint">
+              <p className="num truncate">
+                {item.sku} · estoque {formatInteger(item.stockQuantity)} · {decimal.format(item.dailyDemand)} un./dia
+              </p>
+              {!empty && (
+                <p className="num shrink-0">{formatDateOnly(item.stockoutDate, { day: '2-digit', month: '2-digit' })}</p>
+              )}
+            </div>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function PendingOrdersList({ data }: { data: PagedResult<OrderSummary> }) {
   if (data.items.length === 0) {
     return <p className="px-5 py-4 text-sm text-ink-faint">Nenhum pedido aguardando confirmação.</p>
@@ -99,25 +144,29 @@ function PendingOrdersList({ data }: { data: PagedResult<OrderSummary> }) {
 export function AttentionPanel({ categoryId }: { categoryId?: number }) {
   const [tab, setTab] = useState<TabKey>('stock')
   const critical = useCriticalStock(categoryId)
+  const forecast = useStockForecast(categoryId)
   const pending = usePendingOrders()
 
   const tabs = [
-    { key: 'stock' as const, label: 'Estoque crítico', icon: PackageX, count: critical.data?.totalCount },
-    { key: 'pending' as const, label: 'Pendentes', icon: Clock, count: pending.data?.totalCount },
+    { key: 'stock' as const, label: 'Estoque crítico', count: critical.data?.totalCount },
+    { key: 'forecast' as const, label: 'Ruptura', count: forecast.data?.items.length },
+    { key: 'pending' as const, label: 'Pendentes', count: pending.data?.totalCount },
   ]
-  const active = tab === 'stock' ? critical : pending
-  const seeAll = tab === 'stock' ? '/produtos?estoque=critico&situacao=ativos' : '/pedidos?status=Pending'
+  const active = tab === 'stock' ? critical : tab === 'forecast' ? forecast : pending
+  const seeAll = tab === 'stock' ? '/produtos?estoque=critico&situacao=ativos' : tab === 'pending' ? '/pedidos?status=Pending' : null
 
   function handleKeyDown(event: KeyboardEvent) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-    const next = tab === 'stock' ? 'pending' : 'stock'
+    const index = tabs.findIndex((t) => t.key === tab)
+    const step = event.key === 'ArrowRight' ? 1 : -1
+    const next = tabs[(index + step + tabs.length) % tabs.length].key
     setTab(next)
     document.getElementById(`atencao-aba-${next}`)?.focus()
   }
 
   return (
     <Card className="flex min-w-0 flex-col">
-      <CardHeader title="Precisa de atenção agora" description="Estoque atual e pedidos mais antigos sem confirmação" />
+      <CardHeader title="Precisa de atenção agora" description="Estoque atual, previsão de ruptura e pedidos mais antigos sem confirmação" />
 
       <div
         role="tablist"
@@ -125,7 +174,7 @@ export function AttentionPanel({ categoryId }: { categoryId?: number }) {
         className="mx-5 mt-3 flex gap-1 border-b border-line"
         onKeyDown={handleKeyDown}
       >
-        {tabs.map(({ key, label, icon: Icon, count }) => {
+        {tabs.map(({ key, label, count }) => {
           const selected = tab === key
           return (
             <button
@@ -138,11 +187,10 @@ export function AttentionPanel({ categoryId }: { categoryId?: number }) {
               tabIndex={selected ? 0 : -1}
               onClick={() => setTab(key)}
               className={cn(
-                '-mb-px flex items-center gap-1.5 border-b-2 px-2 pb-2 text-xs font-semibold transition-colors',
+                '-mb-px flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-2 pb-2 text-xs font-semibold transition-colors',
                 selected ? 'border-brand text-brand-ink' : 'border-transparent text-ink-faint hover:text-ink',
               )}
             >
-              <Icon className="size-3.5" aria-hidden />
               {label}
               {count !== undefined && (
                 <span
@@ -164,6 +212,8 @@ export function AttentionPanel({ categoryId }: { categoryId?: number }) {
           <ErrorState error={active.error} onRetry={() => active.refetch()} />
         ) : tab === 'stock' && critical.data ? (
           <CriticalStockList data={critical.data} />
+        ) : tab === 'forecast' && forecast.data ? (
+          <StockForecastList data={forecast.data} />
         ) : tab === 'pending' && pending.data ? (
           <PendingOrdersList data={pending.data} />
         ) : (
@@ -171,12 +221,21 @@ export function AttentionPanel({ categoryId }: { categoryId?: number }) {
         )}
       </div>
 
-      <Link
-        to={seeAll}
-        className="flex items-center justify-center gap-1 border-t border-line py-3 text-xs font-medium text-brand-ink hover:bg-surface-muted"
-      >
-        Ver todos <ChevronRight className="size-3.5" aria-hidden />
-      </Link>
+      {seeAll ? (
+        <Link
+          to={seeAll}
+          className="flex items-center justify-center gap-1 border-t border-line py-3 text-xs font-medium text-brand-ink hover:bg-surface-muted"
+        >
+          Ver todos <ChevronRight className="size-3.5" aria-hidden />
+        </Link>
+      ) : (
+        <p className="border-t border-line px-5 py-3 text-center text-xs text-ink-faint">
+          {forecast.data && forecast.data.items.length > FORECAST_LIMIT
+            ? `Mostrando ${FORECAST_LIMIT} de ${forecast.data.items.length} · `
+            : ''}
+          Média de vendas dos últimos {forecast.data?.windowDays ?? 30} dias
+        </p>
+      )}
     </Card>
   )
 }

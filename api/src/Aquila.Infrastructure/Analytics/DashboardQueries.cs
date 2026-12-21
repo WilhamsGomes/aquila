@@ -354,6 +354,36 @@ public class DashboardQueries(AppDbContext db) : IDashboardQueries
             : new PagedResult<T>(rows, page.Page, page.PageSize, total);
     }
 
+    public async Task<IReadOnlyList<StockForecastRow>> GetStockForecastAsync(
+        DateOnly referenceDate,
+        int windowDays,
+        int horizonDays,
+        int? categoryId,
+        CancellationToken cancellationToken = default)
+    {
+        var parameters = new DynamicParameters();
+        parameters.Add("ReferenceDate", referenceDate);
+        parameters.Add("WindowDays", windowDays);
+        parameters.Add("HorizonDays", horizonDays);
+
+        var conditions = new List<string> { "f.daily_demand > 0", "f.coverage_days <= @HorizonDays" };
+        if (categoryId is { } category)
+        {
+            conditions.Add("f.category_id = @CategoryId");
+            parameters.Add("CategoryId", category);
+        }
+
+        var sql = $"""
+            SELECT f.*
+            FROM fn_stock_forecast(@ReferenceDate, @WindowDays) f
+            WHERE {string.Join(" AND ", conditions)}
+            ORDER BY f.coverage_days, f.daily_demand DESC, f.product_id
+            """;
+
+        var rows = await Connection.QueryAsync<StockForecastRow>(Command(sql, parameters, cancellationToken));
+        return rows.AsList();
+    }
+
     private static CommandDefinition Command(string sql, DynamicParameters parameters, CancellationToken cancellationToken) =>
         new(sql, parameters, cancellationToken: cancellationToken);
 }

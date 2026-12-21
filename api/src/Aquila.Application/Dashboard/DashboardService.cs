@@ -11,6 +11,11 @@ public class DashboardService(IDashboardQueries queries, BusinessCalendar calend
     public const int MaxPeriodDays = 731;
     public const int DailyGranularityMaxDays = 62;
     public const int TopProductsLimit = 10;
+    public const int DefaultForecastWindowDays = 30;
+    public const int DefaultForecastHorizonDays = 30;
+    public const int MinForecastWindowDays = 7;
+    public const int MaxForecastWindowDays = 180;
+    public const int MaxForecastHorizonDays = 90;
 
     public DashboardFilter Normalize(DashboardFilterInput input)
     {
@@ -99,6 +104,21 @@ public class DashboardService(IDashboardQueries queries, BusinessCalendar calend
     {
         EnsureSort(sort, DashboardSortField.Orders);
         return queries.GetOrderSalesAsync(Normalize(input), sort, page, cancellationToken);
+    }
+
+    public async Task<StockForecastDto> GetStockForecastAsync(StockForecastInput input, CancellationToken cancellationToken = default)
+    {
+        var windowDays = input.WindowDays ?? DefaultForecastWindowDays;
+        var horizonDays = input.HorizonDays ?? DefaultForecastHorizonDays;
+
+        if (windowDays is < MinForecastWindowDays or > MaxForecastWindowDays)
+            throw new DomainException($"A janela de vendas deve ter entre {MinForecastWindowDays} e {MaxForecastWindowDays} dias.");
+        if (horizonDays is < 1 or > MaxForecastHorizonDays)
+            throw new DomainException($"O horizonte da previsão deve ter entre 1 e {MaxForecastHorizonDays} dias.");
+
+        var today = calendar.Today();
+        var items = await queries.GetStockForecastAsync(today, windowDays, horizonDays, input.CategoryId, cancellationToken);
+        return new StockForecastDto(today, windowDays, horizonDays, items);
     }
 
     private static SalesKpis ToKpis(SalesTotals totals) => new(
